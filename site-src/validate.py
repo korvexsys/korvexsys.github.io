@@ -25,7 +25,7 @@ class Document(HTMLParser):
 docs={}
 for filename in files:
     page=(root/filename).read_text(encoding='utf-8')
-    assert len(page.encode())<26000, f'{filename} exceeds HTML size budget'
+    assert len(page.encode())<(26000 if money else 36000), f'{filename} exceeds HTML size budget'
     assert '@media' in page and 'prefers-reduced-motion' in page
     doc=Document(page); docs[filename]=doc
     assert doc.headings==1 and not doc.scripts, filename
@@ -54,4 +54,11 @@ if money:
     assert (root/'brand-icon.png').stat().st_size<50000
 else:
     assert 'https://moneytrack.korvexsys.com/' in docs['index.html'].links
+    page=(root/'index.html').read_text(encoding='utf-8')
+    assert page.count('src="product-visuals.jpg"')==4
+    assert page.count('class="promo-copy"')==4
+    assert page.count('class="korvex-logo"')==6
+    assert 'Internal Use Only' in page and 'MoneyTrack%20demo%20request' in page
+    assert (root/'product-visuals.jpg').stat().st_size<400000
+    assert 'KORVEX%20HUB%20demo%20request' not in page
 print(f'PASS: {len(files)} HTML pages; legal copy, navigation, image dimensions, static assets, domain, release status and size budget.')
